@@ -239,6 +239,9 @@ fn ephemeral_env_shares_nothing_with_dev() {
         "the managed agents Worker (one custom hostname per env) is not copied"
     );
     let front = spec.workers.iter().find(|w| w.role == "agents").unwrap();
+    assert_eq!(front.config["vars"]["SIGNUP_PROTECTION"], "on");
+    assert!(front.config["vars"].get("TURNSTILE_SITE_KEY").is_none());
+    assert!(front.config["vars"].get("TURNSTILE_HOSTNAMES").is_none());
     assert_eq!(
         front.config["services"],
         json!([{"binding": "PLATFORM", "service": "{prefix}-platform"}]),
