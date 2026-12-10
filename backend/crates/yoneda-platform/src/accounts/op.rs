@@ -10,6 +10,8 @@ op_names! {
     pub(crate) enum SigninOp {
         Signup = "signup",
         RateLimit = "auth_rate_limit",
+        SignupRate = "signup_rate_limit",
+        SignupProof = "signup_proof_spend",
         Login = "login",
         Session = "session",
         Logout = "logout",
@@ -25,6 +27,7 @@ op_names! {
     /// index, and suspension.
     pub(crate) enum AccessOp {
         Summary = "account_summary",
+        ActivityAdmit = "account_activity_admit",
         Suspend = "account_suspend",
         Unsuspend = "account_unsuspend",
         Place = "account_place",

@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useId, useState } from 'react';
 import {
   isValidAccountIdentifier,
   MAX_ACCOUNT_IDENTIFIER_LENGTH,
@@ -9,22 +9,9 @@ import { RecoveryCodeShown } from '../account-settings/RecoveryCodeShown';
 import { landingSource, tabStorage } from '../site/landingSource';
 import { ForgotPassword } from './ForgotPassword';
 import { OAuthButtons, TermsNotice } from './OAuthButtons';
-import { isProvider, oauthStartUrl, type Provider } from './oauthModel';
-
-/** The sign-in providers the Worker has secrets for (none when the list cannot be read). */
-function useProviders() {
-  const [providers, setProviders] = useState<Provider[] | null>(null);
-  useEffect(() => {
-    let live = true;
-    api<{ providers: unknown[] }>('auth/providers')
-      .then((r) => live && setProviders(r.providers.filter(isProvider)))
-      .catch(() => live && setProviders([]));
-    return () => {
-      live = false;
-    };
-  }, []);
-  return providers;
-}
+import { oauthStartUrl, type Provider } from './oauthModel';
+import { SignupChallenge } from './SignupChallenge';
+import { useAuthOptions } from './useAuthOptions';
 
 export type AccountMode = 'signup' | 'login' | 'recover' | 'forgot';
 
@@ -55,8 +42,12 @@ export function AccountPanel({
   const [mode, setMode] = useState<AccountMode>(initialMode);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(initialError);
-  const loaded = useProviders();
-  const providers = loaded ?? initialProviders;
+  const auth = useAuthOptions();
+  const providers = auth.options?.providers ?? initialProviders;
+  const signup = auth.options?.signup;
+  const [challenge, setChallenge] = useState('');
+  const [attempt, setAttempt] = useState(0);
+  const signupBlocked = mode === 'signup' && (!signup || (signup.required && !challenge));
   const [pending, setPending] = useState<Provider | null>(null);
   const [recovery, setRecovery] = useState('');
   const [recovered, setRecovered] = useState(false);
@@ -66,12 +57,17 @@ export function AccountPanel({
     setMode(next);
     onMode?.(next);
     setError('');
+    setChallenge('');
+    setAttempt((n) => n + 1);
   };
   if (recovery)
     return (
       <section className="account-panel">
         <h2>Save your recovery code</h2>
         <RecoveryCodeShown code={recovery} />
+        {mode === 'signup' && signup?.required && (
+          <p>Confirm the link in your email before creating repositories or API tokens.</p>
+        )}
         <button
           type="button"
           onClick={() => {
@@ -104,20 +100,60 @@ export function AccountPanel({
       </nav>
       {!onMode && <h2>{accountTitle(mode)}</h2>}
       {mode !== 'forgot' && <TermsNotice />}
+      {mode === 'signup' && (!signup || signup.required) && (
+        <div className="signup-security">
+          {signup ? (
+            <SignupChallenge sitekey={signup.sitekey} attempt={attempt} onToken={setChallenge} />
+          ) : (
+            <p role={auth.failed ? 'alert' : 'status'}>
+              {auth.failed ? (
+                <>
+                  Account creation is unavailable.{' '}
+                  <button type="button" className="text-button" onClick={auth.reload}>
+                    Retry
+                  </button>
+                </>
+              ) : (
+                'Loading account security…'
+              )}
+            </p>
+          )}
+        </div>
+      )}
       {mode !== 'recover' && mode !== 'forgot' && (
         <OAuthButtons
           providers={providers}
+          emailOnly={mode === 'signup'}
           pending={pending}
-          busy={busy}
-          onStart={(provider) => {
+          busy={busy || signupBlocked}
+          onStart={async (provider) => {
             setPending(provider);
             setError('');
-            window.location.assign(
-              oauthStartUrl(provider, {
-                returnTo: `${window.location.pathname}${window.location.search}`,
-                source: landingSource(tabStorage()),
-              }),
-            );
+            const target = oauthStartUrl(provider, {
+              returnTo: `${window.location.pathname}${window.location.search}`,
+              source: landingSource(tabStorage()),
+            });
+            if (mode !== 'signup' || !signup?.required) {
+              window.location.assign(target);
+              return;
+            }
+            try {
+              const r = await fetch(target, {
+                method: 'POST',
+                headers: { 'content-type': 'application/json' },
+                body: JSON.stringify({ turnstile_token: challenge }),
+              });
+              const result = await r.json();
+              if (!r.ok || typeof result.authorize_url !== 'string')
+                throw new Error(result.error?.message ?? 'Account creation is unavailable.');
+              window.location.assign(result.authorize_url);
+            } catch (e) {
+              setError((e as Error).message);
+              setPending(null);
+            } finally {
+              setChallenge('');
+              setAttempt((n) => n + 1);
+            }
           }}
         />
       )}
@@ -145,6 +181,7 @@ export function AccountPanel({
               const result = await api<{ recovery_code?: string }>(`auth/${mode}`, {
                 ...Object.fromEntries(data),
                 ...(mode === 'signup' ? { source: landingSource(tabStorage()) } : {}),
+                ...(mode === 'signup' && signup?.required ? { turnstile_token: challenge } : {}),
               });
               form.reset();
               if (result.recovery_code) {
@@ -155,6 +192,10 @@ export function AccountPanel({
               setError((e as Error).message);
             } finally {
               setBusy(false);
+              if (mode === 'signup') {
+                setChallenge('');
+                setAttempt((n) => n + 1);
+              }
             }
           }}
         >
@@ -231,7 +272,7 @@ export function AccountPanel({
             <p className="field-help">At least 12 characters. You get a recovery code next.</p>
           )}
           {error && <p role="alert">{error}</p>}
-          <button disabled={busy || pending !== null} type="submit">
+          <button disabled={busy || pending !== null || signupBlocked} type="submit">
             {busy
               ? 'Connecting…'
               : mode === 'signup'

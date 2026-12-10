@@ -47,6 +47,8 @@ export function authErrorMessage(code: string, provider?: Provider | null) {
       return 'That sign-in attempt expired or was started in another browser. Try again.';
     case 'provider':
       return `${name} could not confirm the sign-in. Try again in a moment.`;
+    case 'signup_required':
+      return 'Choose Create account and complete the security check to register.';
     case 'unverified_email':
       return `${name} has not verified this account's email address. Verify it with ${name}, or sign in another way.`;
     case 'email_in_use':

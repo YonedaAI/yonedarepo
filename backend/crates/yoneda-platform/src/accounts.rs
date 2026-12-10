@@ -74,6 +74,9 @@ mod search_directory;
 #[cfg(test)]
 mod search_directory_tests;
 mod signin;
+mod signup_protection;
+#[cfg(test)]
+mod signup_protection_tests;
 #[cfg(test)]
 mod ssh_key_token_tests;
 mod ssh_key_tokens;

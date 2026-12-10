@@ -8,6 +8,7 @@ import { ApiError, type Json } from './repo-ops';
 const STATUS: Record<string, number> = {
   NOT_FOUND: 404,
   FORBIDDEN: 403,
+  EMAIL_UNVERIFIED: 403,
   UNAUTHORIZED: 401,
   CONFLICT: 409,
   ACTIVITY_CHANGED: 409,

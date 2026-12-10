@@ -27,6 +27,7 @@ import { changeLogStatus } from './repo-changelog';
 import { changesRoute, setAutoLandings } from './repo-changes';
 import { compactionRead, compactLog } from './repo-compaction';
 import { createRepository, importRepository, tokenSecret } from './repo-create';
+import { admitAccountActivity } from './repo-create-access';
 
 export { credentials } from './repo-credentials';
 
@@ -267,6 +268,7 @@ async function routed(req: Request, env: Env, url: URL, auth: Credentials): Prom
   if (resource === 'releases') return releasesRoute(ctx, req, parts.slice(3), () => bodyOf(req));
   if (resource === 'tokens' && get) return ctx.call({ op: 'repo_tokens' });
   if (resource === 'tokens' && !sha && post) {
+    await admitAccountActivity(env, auth);
     const body = await bodyOf(req);
     const secret = tokenSecret();
     const created = await withHeadRefresh(

@@ -145,6 +145,7 @@ pub(super) fn grant(c: &Value) -> Result<Value> {
 
 fn create<S: SqlStore>(db: &S, c: &Value, now: i64) -> Result<Value> {
     account(db)?;
+    super::signup_protection::require_verified(db)?;
     let id = string(c, "id")?;
     if !valid_id(&id) {
         return Err(bad("Invalid token id"));

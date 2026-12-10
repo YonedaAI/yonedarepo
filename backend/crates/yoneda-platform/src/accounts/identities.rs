@@ -49,6 +49,9 @@ fn signup<S: SqlStore>(db: &S, c: &Value, now: i64) -> Result<Value> {
     super::handles::name_free(db, &username)?;
     let identity = identity(c)?;
     let mut a = json!({"username":username,"verifier":null,"recovery_hash":null,"created_at":now});
+    if c["require_verified_email"] == true {
+        a["require_verified_email"] = json!(true);
+    }
     // The provider-verified email is the account's contact email (password sign-ups store
     // theirs under the same field), already verified; never part of the public account.
     if let Some(email) = &identity.email {

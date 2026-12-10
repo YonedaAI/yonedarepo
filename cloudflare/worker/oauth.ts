@@ -9,7 +9,7 @@
 import { encodeAccountIdentifier } from '../../shared/account';
 import { homeCookie, randomToken, sessionCookie, signedInSession } from './accounts';
 import { cellOfRegion, cellsOn } from './cells';
-import { error } from './http';
+import { error, response as jsonResponse, readJson } from './http';
 import { log } from './log';
 import { linkTo, type Outcome, signInWith } from './oauth-identity';
 import {
@@ -21,6 +21,7 @@ import {
   type ProviderName,
 } from './oauth-providers';
 import { signupRegion } from './region';
+import { verifySignup } from './signup-protection';
 import { readSignupSource, recordSignup, takeSignupSource, withSignupSource } from './site-events';
 import { sha } from './storage';
 import type { Env, Json } from './types';
@@ -37,7 +38,10 @@ export async function oauthRoute(req: Request, env: Env): Promise<Response | nul
   const provider = match[1] as ProviderName;
   const app = PROVIDERS.includes(provider) ? client(env, provider) : null;
   if (!app) return error('NOT_FOUND', 'Unknown sign-in provider', 404);
-  if (req.method !== 'GET') return error('METHOD_NOT_ALLOWED', 'Use GET', 405);
+  const creating = match[2] === 'start' && req.method === 'POST';
+  if (req.method !== 'GET' && !creating) return error('METHOD_NOT_ALLOWED', 'Use GET', 405);
+  if (creating && req.headers.get('origin') !== url.origin)
+    return error('UNAUTHORIZED', 'Same-origin request required', 401);
   const origin = publicOrigin(req, env.PUBLIC_APP_ORIGIN);
   if (!origin) return error('MISCONFIGURED', 'Invalid public application origin', 500);
   const redirect = `${origin}/auth/${provider}/callback`;
@@ -57,12 +61,24 @@ export async function oauthRoute(req: Request, env: Env): Promise<Response | nul
     return clearBinding(req, fail('rate_limited'));
 
   if (match[2] === 'start') {
+    if (creating) {
+      try {
+        const body = await readJson(req, 4096);
+        await verifySignup(req, env, body.turnstile_token);
+      } catch (e: any) {
+        return error(
+          e.code ?? 'SIGNUP_CHECK_REQUIRED',
+          e.message ?? 'Complete the security check.',
+          e.status ?? 400,
+        );
+      }
+    }
     // Start on the host the callback returns to (www -> apex), or its binding cookie and the
     // session cookie would land on another host. Only www moves, so no config loops.
     if (url.hostname === `www.${new URL(origin).hostname}`)
       return redirectTo(`${origin}${url.pathname}${url.search}`);
     const asked = url.searchParams.get('intent');
-    const intent = asked === 'link' ? 'link' : 'signin';
+    const intent = !creating && asked === 'link' ? 'link' : 'signin';
     // A sign-in that creates an account records where its visitor landed from (site-events.ts).
     const returnTo =
       intent !== 'signin'
@@ -87,11 +103,14 @@ export async function oauthRoute(req: Request, env: Env): Promise<Response | nul
       account: session?.account,
       session_hash: session?.sessionHash,
       return_to: returnTo,
+      signup_verified: creating,
     });
     const challenge = base64url(
       new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))),
     );
-    const response = redirectTo(authorizeUrl(provider, app, redirect, { state, challenge, nonce }));
+    const authorize = authorizeUrl(provider, app, redirect, { state, challenge, nonce });
+    const response = creating ? jsonResponse({ authorize_url: authorize }) : redirectTo(authorize);
+    response.headers.set('cache-control', 'no-store');
     response.headers.append('set-cookie', bindingCookie(req, binding));
     return response;
   }
@@ -123,7 +142,14 @@ export async function oauthRoute(req: Request, env: Env): Promise<Response | nul
     else {
       token = randomToken();
       const region = signupRegion(req, env);
-      outcome = await signInWith(env, identity, await sha(token), region, source);
+      outcome = await signInWith(
+        env,
+        identity,
+        await sha(token),
+        region,
+        source,
+        flow.signup_verified === true,
+      );
     }
   } catch (e) {
     if (e instanceof ProviderError) return clearBinding(req, fail(e.reason, to));

@@ -25,6 +25,14 @@ Only if you choose to sign in with one of them. We ask GitHub for your profile a
 
 We use the codes and tokens the provider returns during sign-in in memory only, and we do not keep them.
 
+### Signup security checks
+
+New accounts use Cloudflare Turnstile to check for automated signups. Cloudflare
+processes browser and device signals, including your IP address, to run this check.
+Our server validates its result and retains a keyed digest to prevent reuse; we do
+not store the challenge token or raw IP address for signup allowances. See
+[Cloudflare's Turnstile Privacy Addendum](https://www.cloudflare.com/turnstile-privacy-policy/).
+
 ### Repositories and their content
 
 - **Code and files.** Commits, trees and files, Git LFS objects and release assets.
@@ -140,6 +148,7 @@ Passwords, recovery codes, sessions and tokens are stored only as hashes. Every 
 | Provider | What it receives | When |
 |---|---|---|
 | Hosting infrastructure | Everything above: it hosts our servers, storage, databases, containers, logs and the model gateway that managed review agents' model calls pass through | Always |
+| Cloudflare Turnstile | Browser and device signals and the challenge result | When creating an account |
 | Resend | Your email address and the message | When we send you an email |
 | GitHub, Google | The sign-in exchange | Only if you sign in with them |
 | Z.ai, Xiaomi (MiMo), Anthropic, OpenAI | The code and text a managed review agent reads, and its instructions | Only for repositories whose owner enables a managed review agent; which provider depends on the agent and the model the owner picks |
