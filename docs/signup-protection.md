@@ -17,7 +17,8 @@ existing linked account. An unknown identity must use Create account; it cannot
 silently bypass the challenge through Sign in. Linking a provider is unchanged.
 
 Native account authorities enforce an initial allowance of three signup attempts per
-minute and ten per hour per IP, plus three per hour per email address. These are
+minute and ten per hour per IP. After proof verification, an email address allows
+three attempts per hour; invalid or replayed proofs do not spend that allowance. These are
 initial product limits to review against legitimate signup traffic, not measured
 capacity. Authority names contain keyed digests, never raw IPs or addresses. Native
 single-use proof consumption also fences concurrent redemption while Siteverify's

@@ -65,7 +65,6 @@ export async function verifySignup(req: Request, env: Env, token: unknown, email
   if (typeof token !== 'string' || !token || token.length > 2048)
     refused('SIGNUP_CHECK_REQUIRED', 'Complete the security check, then try again.', 403);
   await allowance(env, 'ip', req.headers.get('cf-connecting-ip') ?? 'unknown');
-  if (email) await allowance(env, 'email', email);
   const hostnames = new Set(
     env.TURNSTILE_HOSTNAMES.split(',')
       .map((h) => h.trim())
@@ -105,4 +104,6 @@ export async function verifySignup(req: Request, env: Env, token: unknown, email
   });
   if (spent.allowed !== true)
     refused('SIGNUP_CHECK_REQUIRED', 'Complete a new security check, then try again.', 403);
+  // An unverified caller must not consume another address's signup allowance.
+  if (email) await allowance(env, 'email', email);
 }
