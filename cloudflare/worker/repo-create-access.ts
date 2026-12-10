@@ -4,6 +4,7 @@ import { toBase64 } from './repo-objects';
 import { ApiError, type Credentials, type Json, type RepoContext } from './repo-ops';
 import { requirePatScope } from './repo-pat';
 import type { Env } from './types';
+import { workspace } from './workspace';
 
 /**
  * Who owns a new repository: the signed-in workspace, its personal token with repo:admin
@@ -14,6 +15,26 @@ import type { Env } from './types';
  * get access through teams or membership afterwards.
  */
 export async function owning(
+  env: Env,
+  auth: Credentials,
+  body: Json,
+): Promise<Credentials & { _session: Json }> {
+  await admitAccountActivity(env, auth);
+  return owningAccount(env, auth, body);
+}
+
+/** Fresh native activation admission; operator provisioning retains its explicit authority. */
+export async function admitAccountActivity(env: Env, auth: Credentials) {
+  const account =
+    '_pat' in auth
+      ? auth._pat.workspace
+      : '_session' in auth && auth._session.principal !== 'admin'
+        ? auth._session.workspace
+        : null;
+  if (account) await workspace(env, account, { op: 'account_activity_admit' });
+}
+
+async function owningAccount(
   env: Env,
   auth: Credentials,
   body: Json,

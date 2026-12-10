@@ -133,6 +133,16 @@ fn prod_runs_the_dev_layout_on_the_production_hosts() {
     assert_eq!(vars["OPERATION_METRICS"], "on");
     assert_eq!(vars["OPERATION_COMPONENT"], "front");
     assert_eq!(vars["OPERATION_DETAIL_EVERY"], "10");
+    assert_eq!(vars["SIGNUP_PROTECTION"], "on");
+    assert_eq!(
+        vars["TURNSTILE_HOSTNAMES"],
+        "yonedarepo.com,www.yonedarepo.com"
+    );
+    assert!(
+        vars["TURNSTILE_SITE_KEY"]
+            .as_str()
+            .is_some_and(|key| !key.is_empty())
+    );
     for switch in [
         "CELLS",
         "AUTOMATIC_LOCALITY",
@@ -146,7 +156,7 @@ fn prod_runs_the_dev_layout_on_the_production_hosts() {
     ] {
         assert_eq!(vars[switch], "on", "{switch}");
     }
-    assert_eq!(vars.as_object().map(|v| v.len()), Some(23));
+    assert_eq!(vars.as_object().map(|v| v.len()), Some(26));
     assert_eq!(
         role(&workers, "superfan").config["vars"]["RESPONSE_LATENCY"],
         "on"

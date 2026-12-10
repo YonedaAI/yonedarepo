@@ -11,6 +11,11 @@ const SUSPENSION: &str = "suspension";
 pub(super) fn handle<S: SqlStore>(db: &S, c: &Value, op: AccessOp, now: i64) -> Result<Value> {
     match op {
         AccessOp::Summary => summary(db),
+        AccessOp::ActivityAdmit => {
+            refuse_suspended(db)?;
+            super::signup_protection::require_verified(db)?;
+            Ok(json!({"allowed":true}))
+        }
         AccessOp::Place => super::place::read(db),
         AccessOp::PlaceNote => super::place::note(db, c),
         AccessOp::Suspend => {

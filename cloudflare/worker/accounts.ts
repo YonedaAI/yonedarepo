@@ -20,6 +20,7 @@ import { error, readJson, response } from './http';
 import { unlink } from './oauth-identity';
 import { configuredProviders } from './oauth-providers';
 import { signupRegion } from './region';
+import { signupOptions, signupProtected, verifySignup } from './signup-protection';
 import { readSignupSource, recordSignup } from './site-events';
 import { withSource } from './site-visitors';
 import { sha } from './storage';
@@ -143,7 +144,10 @@ export async function accountRoute(req: Request, env: Env): Promise<Response | n
       result = response(await workspace(env, principal.workspace, { op: 'name_set', name }));
     } else if (action === 'providers' && req.method === 'GET') {
       // Sign-in providers whose secrets are set (the sign-in page shows only these).
-      result = response({ providers: configuredProviders(env) });
+      result = response({
+        providers: configuredProviders(env),
+        ...(signupProtected(env) ? { signup: signupOptions(env) } : {}),
+      });
     } else if ((action === 'identities' && req.method === 'GET') || action === 'unlink') {
       const principal = await accountPrincipal(req, env);
       if (!principal) return error('UNAUTHORIZED', 'Sign in to manage sign-in methods', 401);
@@ -186,6 +190,7 @@ export async function accountRoute(req: Request, env: Env): Promise<Response | n
         (action !== 'login' && body.password.length < 12)
       )
         throw new Error('Use a password of 12–128 characters');
+      if (email) await verifySignup(req, env, body.turnstile_token, email);
       const token = randomToken();
       const recovery = randomToken();
       let name: string;
@@ -198,6 +203,7 @@ export async function accountRoute(req: Request, env: Env): Promise<Response | n
           session_hash: await sha(token),
           recovery_hash: await sha(recovery),
           ...signupRegion(req, env),
+          require_verified_email: signupProtected(env),
         });
         name = String(account.username);
       } else {
@@ -255,6 +261,6 @@ export async function accountRoute(req: Request, env: Env): Promise<Response | n
     result.headers.set('cache-control', 'no-store');
     return result;
   } catch (e: any) {
-    return error(e.code ?? 'INVALID_INPUT', e.message ?? 'Authentication failed', 400);
+    return error(e.code ?? 'INVALID_INPUT', e.message ?? 'Authentication failed', e.status ?? 400);
   }
 }

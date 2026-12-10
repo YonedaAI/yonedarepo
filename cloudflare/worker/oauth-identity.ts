@@ -8,6 +8,7 @@ import { isReservedHandle, normalizeAccountIdentifier } from '../../shared/accou
 import { accountCreated } from './account-email';
 import type { ProviderIdentity } from './oauth-providers';
 import type { SignupRegion } from './region';
+import { signupProtected } from './signup-protection';
 import type { SignupSource } from './site-events';
 import { withSource } from './site-visitors';
 import { sha } from './storage';
@@ -18,7 +19,16 @@ import { workspace } from './workspace';
 export type Outcome =
   | { kind: 'signed_in'; username: string; created?: true }
   | { kind: 'linked' }
-  | { kind: 'error'; code: 'email_in_use' | 'identity_taken' | 'busy' | 'unavailable' };
+  | {
+      kind: 'error';
+      code:
+        | 'email_in_use'
+        | 'identity_taken'
+        | 'busy'
+        | 'unavailable'
+        | 'signup_required'
+        | 'unverified_email';
+    };
 
 /** A claim younger than this whose account does not exist yet is another sign-in creating it. */
 export const PENDING_MS = 2 * 60 * 1000;
@@ -79,6 +89,7 @@ export async function signInWith(
   sessionHash: string,
   region: SignupRegion = {},
   source: SignupSource | null = null,
+  signupVerified = false,
 ): Promise<Outcome> {
   const key = identityKey(identity);
   const held = await holder(env, key);
@@ -105,6 +116,8 @@ export async function signInWith(
   }
   if (identity.email && (await emailTaken(env, identity.email)))
     return { kind: 'error', code: 'email_in_use' };
+  if (signupProtected(env) && !signupVerified) return { kind: 'error', code: 'signup_required' };
+  if (signupProtected(env) && !identity.email) return { kind: 'error', code: 'unverified_email' };
   for (const name of candidates(identity)) {
     if (await accountExists(env, name)) continue;
     const claimed = await claims(env, key, { op: 'identity_claim', account: name, replace });
@@ -117,6 +130,7 @@ export async function signInWith(
         session_hash: sessionHash,
         ...fields(identity),
         ...region,
+        require_verified_email: signupProtected(env),
       });
     } catch (e: any) {
       if (e?.code === 'ALREADY_EXISTS') continue;

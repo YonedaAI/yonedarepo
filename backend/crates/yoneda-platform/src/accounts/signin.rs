@@ -7,6 +7,8 @@ const LIFETIME: i64 = 7 * 24 * 60 * 60 * 1000;
 pub(super) fn handle<S: SqlStore>(db: &S, c: &Value, op: SigninOp, now: i64) -> Result<Value> {
     match op {
         SigninOp::RateLimit => super::auth_limit::admit(db, c, now),
+        SigninOp::SignupRate => super::signup_protection::admit(db, c, now),
+        SigninOp::SignupProof => super::signup_protection::spend(db, c, now),
         SigninOp::Signup => {
             let username =
                 yoneda_core::account::normalize_account_identifier(&string(c, "username")?)?;
@@ -16,6 +18,9 @@ pub(super) fn handle<S: SqlStore>(db: &S, c: &Value, op: SigninOp, now: i64) -> 
                 contact_email(c)?.or_else(|| username.contains('@').then(|| username.clone()));
             let verifier = verifier(c)?;
             let mut a = json!({"username":username,"verifier":verifier,"recovery_hash":hash(c,"recovery_hash",&[64])?,"created_at":now});
+            if c["require_verified_email"] == true {
+                a["require_verified_email"] = json!(true);
+            }
             // Forward-only: accounts made before the field have none.
             if let Some(email) = email {
                 a["email"] = json!(email);

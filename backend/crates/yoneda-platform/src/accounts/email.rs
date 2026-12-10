@@ -93,7 +93,7 @@ pub(super) fn contact(a: &Value) -> Option<&str> {
         .as_str()
         .or_else(|| a["username"].as_str().filter(|name| name.contains('@')))
 }
-fn verified(a: &Value) -> bool {
+pub(super) fn verified(a: &Value) -> bool {
     contact(a).is_some() && a["email_verified_at"].is_i64()
 }
 /// The account's contact email, while it is confirmed.
