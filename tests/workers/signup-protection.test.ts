@@ -85,6 +85,14 @@ it('limits account creation separately and leaves password login available', asy
   expect(login?.status).toBe(200);
 });
 
+it('keeps the email allowance available when other clients fail their challenge', async () => {
+  result = { success: false };
+  for (let i = 0; i < 3; i++)
+    expect((await signup('invalid-' + i, 'recipient@yonedarepo.com', '192.0.2.' + (30 + i))).status).toBe(403);
+  result = { success: true, action: 'signup', hostname: 'yoneda' };
+  expect((await signup('verified-proof', 'recipient@yonedarepo.com', '192.0.2.40')).status).toBe(200);
+});
+
 it('allows sessions and email confirmation but blocks repository and token creation until confirmed', async () => {
   const made = await signup('fresh-proof');
   expect(made.status).toBe(200);
