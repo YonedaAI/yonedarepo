@@ -195,9 +195,12 @@
     "REGION_SIGNALS": "on",
     "REQUEST_IDS": "on",
     "RESPONSE_LATENCY": "on",
+    "SIGNUP_PROTECTION": "on",
     "STATIC_ASSET_CACHE": "on",
     "TRAFFIC_EVENTS": "on",
     "TRAFFIC_REPORT": "on",
+    "TURNSTILE_HOSTNAMES": "dev.yonedarepo.com",
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAGosC01qBX7D9EeC",
     "WEB_ANALYTICS_TOKEN": "70b90cc7e849429fa25cc64897ebfd2b"
   },
   "workers_dev": true

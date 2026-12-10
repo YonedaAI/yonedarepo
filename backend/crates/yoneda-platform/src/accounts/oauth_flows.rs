@@ -91,6 +91,9 @@ fn put_flow<S: SqlStore>(db: &S, c: &Value, now: i64) -> Result<Value> {
             json!(now + LIFETIME_MS),
         ],
     )?;
+    if c["signup_verified"] == true {
+        put(db, "oauth_signup", &json!({"state_hash":state}))?;
+    }
     Ok(json!({"expires_at": now + LIFETIME_MS}))
 }
 
@@ -114,6 +117,8 @@ fn take_flow<S: SqlStore>(db: &S, c: &Value, now: i64) -> Result<Value> {
         "DELETE FROM oauth_flows WHERE state_hash=?",
         &[json!(state)],
     )?;
+    let signup_verified = get(db, "oauth_signup").is_ok_and(|proof| proof["state_hash"] == state);
+    db.query("DELETE FROM workspace_records WHERE id='oauth_signup'", &[])?;
     let stored = row["binding_hash"].as_str().unwrap_or_default();
     let bound = bool::from(binding.as_bytes().ct_eq(stored.as_bytes()));
     if row["expires_at"].as_i64().unwrap_or_default() <= now {
@@ -126,6 +131,7 @@ fn take_flow<S: SqlStore>(db: &S, c: &Value, now: i64) -> Result<Value> {
         "status": "ok", "verifier": row["verifier"], "nonce": row["nonce"],
         "intent": row["intent"], "account": row["account"], "session_hash": row["session_hash"],
         "return_to": row["return_to"],
+        "signup_verified": signup_verified,
     }))
 }
 

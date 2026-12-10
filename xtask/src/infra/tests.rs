@@ -833,7 +833,7 @@ fn production_import_app_has_its_own_identity_and_key_binding() {
 /// Prod runs what dev runs. A variable may differ only for the reason given here.
 #[test]
 fn prod_has_every_switch_dev_has() {
-    const OWN: [(&str, &str); 13] = [
+    const OWN: [(&str, &str); 15] = [
         ("EMAIL_FROM", "its own sender"),
         ("ADMIN_NOTIFY_EMAIL", "dev mails nobody"),
         ("ADMIN_ACCOUNTS", "its own operators"),
@@ -847,6 +847,11 @@ fn prod_has_every_switch_dev_has() {
         ("REGION_HINT_TEST", "a dev test"),
         ("GITHUB_APP_ID", "its own import App"),
         ("GITHUB_APP_SLUG", "its own import App"),
+        ("TURNSTILE_SITE_KEY", "its own signup challenge widget"),
+        (
+            "TURNSTILE_HOSTNAMES",
+            "only that environment's frontend hosts",
+        ),
     ];
     const DEV_TEST: (&str, &str) = ("PROBE_LANDING", "a dev test: off, and frozen");
     let parse = |text: &str| serde_json::from_str::<serde_json::Value>(text).unwrap();

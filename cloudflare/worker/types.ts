@@ -1,8 +1,9 @@
+import type { SignupProtectionBindings } from './signup-protection';
 import type { Envelope } from './transport-types';
 
 export type { Envelope, Json, Principal } from './transport-types';
 
-export interface Env {
+export interface Env extends SignupProtectionBindings {
   WORKSPACES: DurableObjectNamespace;
   /** Source platform authority: one SourceRepository per repository. */
   SOURCE_REPOS: DurableObjectNamespace;

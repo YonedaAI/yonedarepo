@@ -13,6 +13,8 @@ const neutral = new Set([
   './accounts',
   // Email sign-up/sign-in identifier resolution; account/identity infrastructure, no agent policy.
   './email-accounts',
+  // Browser proof verification and transport to native account admission; no agent policy.
+  './signup-protection',
   './http',
   './types',
   // Type-only request identities and queue envelopes, independent of bindings.

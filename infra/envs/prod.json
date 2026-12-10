@@ -190,7 +190,8 @@
         "MANAGED_ADMIN_TOKEN",
         "GITHUB_APP_PRIVATE_KEY",
         "NEWSLETTER_KEY",
-        "OPERATION_FULL_UNTIL"
+        "OPERATION_FULL_UNTIL",
+        "TURNSTILE_SECRET"
       ],
       "health": "yonedarepo-platform",
       "always_on": {
@@ -280,7 +281,10 @@
           "ADMIN_READ_CACHE": "on",
           "OPERATION_METRICS": "on",
           "OPERATION_DETAIL_EVERY": "10",
-          "OPERATION_COMPONENT": "platform"
+          "OPERATION_COMPONENT": "platform",
+          "SIGNUP_PROTECTION": "on",
+          "TURNSTILE_SITE_KEY": "0x4AAAAAAGosDTPrG_8Rm1iq",
+          "TURNSTILE_HOSTNAMES": "yonedarepo.com,www.yonedarepo.com"
         },
         "secrets_store_secrets": [
           {
@@ -801,7 +805,8 @@
         "GITHUB_OAUTH_CLIENT_SECRET",
         "GOOGLE_OAUTH_CLIENT_ID",
         "GOOGLE_OAUTH_CLIENT_SECRET",
-        "OPERATION_FULL_UNTIL"
+        "OPERATION_FULL_UNTIL",
+        "TURNSTILE_SECRET"
       ],
       "health": "yonedarepo",
       "config": {
@@ -866,7 +871,10 @@
           "OPERATION_METRICS": "on",
           "OPERATION_COMPONENT": "front",
           "OPERATION_DETAIL_EVERY": "10",
-          "CLIENT_PERFORMANCE": "on"
+          "CLIENT_PERFORMANCE": "on",
+          "SIGNUP_PROTECTION": "on",
+          "TURNSTILE_SITE_KEY": "0x4AAAAAAGosDTPrG_8Rm1iq",
+          "TURNSTILE_HOSTNAMES": "yonedarepo.com,www.yonedarepo.com"
         },
         "services": [
           {
