@@ -87,6 +87,10 @@ impl Spec {
                     }
                     // The sender is one env's verified domain (and email is off here).
                     vars.remove("EMAIL_FROM");
+                    // A disposable stack must never redeem the shared dev widget. Keep
+                    // signup protection on: creation stays closed until it has its own.
+                    vars.remove("TURNSTILE_SITE_KEY");
+                    vars.remove("TURNSTILE_HOSTNAMES");
                     if vars.contains_key("SSH_FRONT_DOOR") {
                         vars.insert("SSH_FRONT_DOOR".into(), json!("off"));
                     }

@@ -55,15 +55,35 @@
   color: var(--muted);
 }
 .account-panel {
+  .signup-security {
+    container-type: inline-size;
+  }
+  .signup-security > * {
+    min-height: 65px;
+    margin: 0;
+  }
   .signup-challenge {
     min-height: 65px;
     width: 100%;
+  }
+  .signup-challenge section {
+    display: flex;
+    justify-content: center;
+    line-height: 0;
+  }
+  .signup-challenge iframe {
+    display: block;
   }
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: 24px;
   box-shadow: 0 12px 32px var(--shadow-soft);
+}
+@container (max-width: 299px) {
+  .account-panel .signup-security > * {
+    min-height: 140px;
+  }
 }
 details.account-panel {
   padding: 14px 20px;
@@ -189,6 +209,12 @@ details.account-panel[open] {
   display: grid;
   gap: 10px;
   margin-top: 18px;
+}
+.oauth-loading {
+  min-height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-2);
 }
 button.oauth-button {
   display: inline-flex;

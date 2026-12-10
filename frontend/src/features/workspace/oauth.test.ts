@@ -32,9 +32,11 @@ describe('provider buttons', () => {
     expect(html).toContain('or use a username');
   });
 
-  it('hides a provider the Worker did not report, and shows nothing while loading or when none', () => {
+  it('reserves loading space without offering providers the Worker has not reported', () => {
     expect(buttons(['github'])).not.toContain('Google');
-    expect(buttons(null)).toBe('');
+    expect(buttons(null)).toContain('aria-busy="true"');
+    expect(buttons(null)).not.toContain('<button');
+    expect(buttons(null)).not.toContain('Continue with');
     expect(buttons([])).toBe('');
   });
 

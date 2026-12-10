@@ -86,12 +86,23 @@ function ChallengeWidget({
   const callback = useRef(onToken);
   callback.current = onToken;
   const [failed, setFailed] = useState(false);
+  const [compact, setCompact] = useState<boolean | null>(null);
+  useEffect(() => {
+    const element = container.current;
+    if (!element) return;
+    const measure = () => setCompact(element.clientWidth < 300);
+    const observer = new ResizeObserver(measure);
+    measure();
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
   useEffect(() => {
     let live = true;
     let widget: string | undefined;
     let api: Turnstile | undefined;
     callback.current('');
     setFailed(false);
+    if (compact === null) return;
     if (!sitekey) {
       setFailed(true);
       return;
@@ -103,7 +114,7 @@ function ChallengeWidget({
         widget = turnstile.render(container.current, {
           sitekey,
           action: 'signup',
-          size: 'flexible',
+          size: compact ? 'compact' : 'flexible',
           theme: 'auto',
           callback: (token) => {
             if (live) {
@@ -125,7 +136,7 @@ function ChallengeWidget({
       live = false;
       if (widget !== undefined) api?.remove(widget);
     };
-  }, [sitekey]);
+  }, [sitekey, compact]);
   return (
     <div className="signup-challenge">
       <section ref={container} aria-label="Account security check" />

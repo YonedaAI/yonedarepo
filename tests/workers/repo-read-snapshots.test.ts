@@ -81,6 +81,10 @@ const sources = (commit: string, version: number) => ({
 it('serves every hot read source without an authority call', async () => {
   const { env, ops } = counted(scoped);
   const { owner, repo, commit, version } = await seededRepo('hotreads', env);
+  // This checks fresh cache hits. A loaded runner may take longer than REFS_MS to
+  // issue the reads; expiration is exercised separately below with an advanced clock.
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now());
+  try {
   const reads = Object.entries(sources(commit, version));
   // One read of each warms the holder and the object tiers.
   for (const [, source] of reads) expect((await api(`${repo}${source(0)[0]}`, owner, {}, env)).status).toBe(200);
@@ -98,6 +102,9 @@ it('serves every hot read source without an authority call', async () => {
     if (name === 'commit-blob' || name === 'version-blob') expect(replies[0].body.commit).toBe(commit);
   }
   expect(ops).toEqual([]);
+  } finally {
+    clock.mockRestore();
+  }
 });
 
 it('refreshes expired refs without extending staleness and reuses completed snapshots', async () => {
