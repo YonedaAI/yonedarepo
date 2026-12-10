@@ -156,7 +156,8 @@ export async function signup(username: string) {
     // Sign-up is by email; the local part (a valid name) becomes the account's handle.
     body: JSON.stringify({ email: `${username}@example.com`, password: 'long platform test password' }),
   });
-  expect(response.status).toBe(200);
+  const failure = response.ok ? undefined : await response.json<{ error?: { code?: string } }>();
+  expect(response.status, `signup rejection: ${failure?.error?.code ?? 'none'}`).toBe(200);
   return (response.headers.get('set-cookie') ?? '').split(';')[0];
 }
 
