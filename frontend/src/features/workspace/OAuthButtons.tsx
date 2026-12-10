@@ -34,23 +34,31 @@ export function ProviderMark({ provider, size = 18 }: { provider: Provider; size
   );
 }
 
-/** Provider buttons; `providers` null while the list loads (nothing shown, nothing to misclick). */
+/** Reserve loading space without offering a provider until its configuration is known. */
 export function OAuthButtons({
   providers,
   pending,
   busy,
   onStart,
+  emailOnly = false,
 }: {
   providers: Provider[] | null;
   pending: Provider | null;
   busy: boolean;
   onStart: (provider: Provider) => void;
+  emailOnly?: boolean;
 }) {
-  if (!providers?.length) return null;
+  if (providers?.length === 0) return null;
   return (
     <>
-      <div className="oauth-buttons">
-        {providers.map((provider) => {
+      <div className="oauth-buttons" aria-busy={providers === null || undefined}>
+        {providers === null && (
+          <>
+            <span className="oauth-loading" />
+            <span className="oauth-loading" />
+          </>
+        )}
+        {providers?.map((provider) => {
           const state = providerButton(provider, pending, busy);
           return (
             <button
@@ -68,7 +76,13 @@ export function OAuthButtons({
         })}
       </div>
       <p className="oauth-divider">
-        <span>or use a username</span>
+        <span>
+          {providers === null
+            ? 'Loading sign-in options…'
+            : emailOnly
+              ? 'or use an email address'
+              : 'or use a username'}
+        </span>
       </p>
     </>
   );

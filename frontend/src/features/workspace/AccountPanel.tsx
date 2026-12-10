@@ -100,11 +100,11 @@ export function AccountPanel({
       </nav>
       {!onMode && <h2>{accountTitle(mode)}</h2>}
       {mode !== 'forgot' && <TermsNotice />}
-      {mode === 'signup' &&
-        (signup?.required ? (
-          <SignupChallenge sitekey={signup.sitekey} attempt={attempt} onToken={setChallenge} />
-        ) : (
-          !signup && (
+      {mode === 'signup' && (!signup || signup.required) && (
+        <div className="signup-security">
+          {signup ? (
+            <SignupChallenge sitekey={signup.sitekey} attempt={attempt} onToken={setChallenge} />
+          ) : (
             <p role={auth.failed ? 'alert' : 'status'}>
               {auth.failed ? (
                 <>
@@ -117,11 +117,13 @@ export function AccountPanel({
                 'Loading account security…'
               )}
             </p>
-          )
-        ))}
+          )}
+        </div>
+      )}
       {mode !== 'recover' && mode !== 'forgot' && (
         <OAuthButtons
           providers={providers}
+          emailOnly={mode === 'signup'}
           pending={pending}
           busy={busy || signupBlocked}
           onStart={async (provider) => {
